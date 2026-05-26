@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup - Feranmi Quiz CBT</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚙️</text></svg>">
+</head>
+<body>
+
+  <div class="auth-page">
+    <div class="card auth-card fade-in" style="max-width:650px;">
+      <div class="logo-area">
+        <div class="logo-icon">⚙️</div>
+        <h2>Platform Setup</h2>
+        <p class="auth-subtitle">Seed 480 questions across 4 categories (120 each)</p>
+      </div>
+
+      <div id="setup-content">
+        <!-- Step 1: Admin status -->
+        <div class="card" style="margin-bottom:16px;background:rgba(108,99,255,0.05);border-color:var(--primary);">
+          <h3>🔑 Step 1: Admin Account</h3>
+          <p style="font-size:14px;color:var(--text-muted);margin:8px 0 16px;">You must be logged in as admin to seed data.</p>
+          <div id="admin-status">
+            <div class="spinner" style="margin:0 auto;width:24px;height:24px;"></div>
+          </div>
+        </div>
+
+        <!-- Step 2: Seed Data -->
+        <div class="card" style="margin-bottom:16px;">
+          <h3>📦 Step 2: Seed Question Bank</h3>
+          <p style="font-size:14px;color:var(--text-muted);margin:8px 0;">
+            This will add <strong>480 questions</strong> total:
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 16px;">
+            <div style="padding:10px;background:var(--bg);border-radius:8px;text-align:center;">
+              <div style="font-size:24px;">🌐</div>
+              <div style="font-weight:700;">HTML</div>
+              <div style="font-size:12px;color:var(--text-muted);">120 questions</div>
+            </div>
+            <div style="padding:10px;background:var(--bg);border-radius:8px;text-align:center;">
+              <div style="font-size:24px;">🎨</div>
+              <div style="font-weight:700;">CSS</div>
+              <div style="font-size:12px;color:var(--text-muted);">120 questions</div>
+            </div>
+            <div style="padding:10px;background:var(--bg);border-radius:8px;text-align:center;">
+              <div style="font-size:24px;">⚡</div>
+              <div style="font-weight:700;">JavaScript</div>
+              <div style="font-size:12px;color:var(--text-muted);">120 questions</div>
+            </div>
+            <div style="padding:10px;background:var(--bg);border-radius:8px;text-align:center;">
+              <div style="font-size:24px;">⚛️</div>
+              <div style="font-weight:700;">React</div>
+              <div style="font-size:12px;color:var(--text-muted);">120 questions</div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-block btn-lg" id="seed-btn" onclick="seedData()" disabled>
+            🚀 Seed 480 Questions
+          </button>
+          <div id="progress-area" style="margin-top:16px;display:none;">
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="seed-progress" style="width:0%;"></div>
+            </div>
+            <p id="seed-progress-text" style="text-align:center;font-size:13px;color:var(--text-muted);margin-top:8px;">0%</p>
+          </div>
+        </div>
+
+        <!-- Log -->
+        <div class="card">
+          <h3>📋 Setup Log</h3>
+          <div id="setup-log" style="font-family:monospace;font-size:12px;max-height:250px;overflow-y:auto;margin-top:12px;padding:12px;background:var(--bg);border-radius:8px;">
+            <div style="color:var(--text-muted);">Waiting to start...</div>
+          </div>
+        </div>
+
+        <div style="margin-top:24px;text-align:center;">
+          <a href="admin.html" class="btn btn-success btn-lg">🚀 Go to Admin Dashboard</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/seed-questions.js"></script>
+
+  <script>
+    function log(msg, type) {
+      type = type || 'info';
+      var el = document.getElementById('setup-log');
+      var colors = { info:'var(--text)', success:'var(--success)', error:'var(--danger)', warn:'var(--warning)' };
+      el.innerHTML += '<div style="color:' + (colors[type]||colors.info) + ';margin:3px 0;font-size:12px;">→ ' + msg + '</div>';
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function updateProgress(current, total) {
+      var pct = Math.round((current / total) * 100);
+      document.getElementById('seed-progress').style.width = pct + '%';
+      document.getElementById('seed-progress-text').textContent = current + ' / ' + total + ' (' + pct + '%)';
+    }
+
+    auth.onAuthStateChanged(async function(user) {
+      var statusEl = document.getElementById('admin-status');
+      var seedBtn = document.getElementById('seed-btn');
+
+      if (user) {
+        await new Promise(function(r) { setTimeout(r, 1200); });
+        if (Auth.isAdmin()) {
+          statusEl.innerHTML = '<div style="color:var(--success);font-weight:600;">✅ Admin: ' + user.email + '</div>';
+          seedBtn.disabled = false;
+          log('Admin access confirmed', 'success');
+        } else {
+          statusEl.innerHTML = '<div style="color:var(--danger);">❌ Not admin. Admin email: <strong>' + ADMIN_EMAIL + '</strong><br><br><a href="admin-login.html" class="btn btn-primary btn-sm">🔐 Admin Login</a></div>';
+          log('Login as ' + ADMIN_EMAIL + ' to continue', 'warn');
+        }
+      } else {
+        statusEl.innerHTML = '<div style="color:var(--warning);">⚠️ Not logged in.<br><br><a href="admin-login.html" class="btn btn-primary btn-sm">🔐 Admin Login</a></div>';
+        log('Please login as admin', 'warn');
+      }
+    });
+
+    async function seedData() {
+      var btn = document.getElementById('seed-btn');
+      btn.disabled = true;
+      btn.textContent = '⏳ Seeding...';
+      document.getElementById('progress-area').style.display = 'block';
+
+      try {
+        // ====== CREATE CATEGORIES ======
+        log('Creating categories...');
+        var categoryDefs = [
+          { name:'HTML', description:'Test your knowledge of HTML tags, attributes, and structure', icon:'🌐', timer:10, color:'orange' },
+          { name:'CSS', description:'Challenge yourself with CSS styling, layouts, and animations', icon:'🎨', timer:10, color:'blue' },
+          { name:'JavaScript', description:'Master JavaScript fundamentals, DOM manipulation, and more', icon:'⚡', timer:15, color:'green' },
+          { name:'React', description:'Test your React.js knowledge — components, hooks, state', icon:'⚛️', timer:15, color:'info' }
+        ];
+
+        var catIds = {};
+        for (var c = 0; c < categoryDefs.length; c++) {
+          var cat = categoryDefs[c];
+          // Check if exists
+          var existing = await db.collection('categories').where('name', '==', cat.name).get();
+          if (!existing.empty) {
+            catIds[cat.name] = existing.docs[0].id;
+            log(cat.icon + ' ' + cat.name + ' — already exists, will add questions', 'warn');
+          } else {
+            var ref = await db.collection('categories').add({
+              name: cat.name, description: cat.description, icon: cat.icon,
+              timer: cat.timer, color: cat.color, questionCount: 0,
+              createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            });
+            catIds[cat.name] = ref.id;
+            log(cat.icon + ' ' + cat.name + ' — category created ✅', 'success');
+          }
+        }
+
+        // ====== ADD QUESTIONS IN BATCHES ======
+        var catNames = Object.keys(QUESTION_BANK);
+        var totalQuestions = 0;
+        for (var i = 0; i < catNames.length; i++) {
+          totalQuestions += QUESTION_BANK[catNames[i]].length;
+        }
+
+        log('Adding ' + totalQuestions + ' questions...');
+        var addedTotal = 0;
+
+        for (var ci = 0; ci < catNames.length; ci++) {
+          var catName = catNames[ci];
+          var catId = catIds[catName];
+          var questions = QUESTION_BANK[catName];
+
+          if (!catId) {
+            log('⚠️ Skipping ' + catName + ' — no category ID', 'warn');
+            continue;
+          }
+
+          log('📦 Adding ' + questions.length + ' ' + catName + ' questions...');
+
+          // Use batches of 20 (Firestore batch limit is 500, but we go smaller for speed feedback)
+          var batchSize = 20;
+          var catAdded = 0;
+
+          for (var qi = 0; qi < questions.length; qi += batchSize) {
+            var batch = db.batch();
+            var end = Math.min(qi + batchSize, questions.length);
+
+            for (var bi = qi; bi < end; bi++) {
+              var q = questions[bi];
+              var docRef = db.collection('questions').doc();
+              batch.set(docRef, {
+                categoryId: catId,
+                categoryName: catName,
+                question: q.q,
+                options: q.opts,
+                correctIndex: q.c,
+                difficulty: q.d,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                createdBy: auth.currentUser.uid
+              });
+            }
+
+            await batch.commit();
+            catAdded += (end - qi);
+            addedTotal += (end - qi);
+            updateProgress(addedTotal, totalQuestions);
+          }
+
+          // Update category question count
+          await db.collection('categories').doc(catId).update({
+            questionCount: firebase.firestore.FieldValue.increment(catAdded)
+          });
+
+          log('✅ ' + catName + ': ' + catAdded + ' questions added!', 'success');
+        }
+
+        log('', 'info');
+        log('🎉🎉🎉 ALL DONE! ' + addedTotal + ' questions seeded across ' + catNames.length + ' categories!', 'success');
+
+        btn.textContent = '✅ Complete! ' + addedTotal + ' Questions Added';
+        btn.className = 'btn btn-success btn-block btn-lg';
+        Utils.showToast('🎉 ' + addedTotal + ' questions seeded!', 'success');
+
+      } catch (error) {
+        log('❌ Error: ' + error.message, 'error');
+        btn.disabled = false;
+        btn.textContent = '🔄 Retry';
+        Utils.showToast('Error: ' + error.message, 'error');
+      }
+    }
+  </script>
+</body>
+</html>

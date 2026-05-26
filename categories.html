@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Categories - Feranmi Quiz CBT</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span>🧠</span> Feranmi Quiz
+      </a>
+      <button class="mobile-toggle" onclick="document.getElementById('nav-links').classList.toggle('show')">☰</button>
+      <div class="navbar-links" id="nav-links">
+        <a href="categories.html" class="active">📚 Categories</a>
+        <a href="leaderboard.html">🏆 Leaderboard</a>
+        <button onclick="Utils.toggleDarkMode()" class="theme-toggle" id="theme-toggle">🌙</button>
+        <a href="login.html" class="btn btn-outline btn-sm">Login</a>
+        <a href="register.html" class="btn btn-primary btn-sm">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Categories -->
+  <section class="categories-page">
+    <div class="container">
+      <div class="categories-header fade-in">
+        <h1>📚 Choose a Category</h1>
+        <p>Select a quiz category to test your knowledge. Each quiz is timed!</p>
+      </div>
+
+      <div class="categories-grid" id="categories-grid">
+        <!-- Loading -->
+        <div class="card text-center" style="grid-column:1/-1;padding:60px;">
+          <div class="spinner" style="margin:0 auto 16px;"></div>
+          <p style="color:var(--text-muted);">Loading categories...</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>🧠 Feranmi Quiz CBT Platform &copy; 2025</p>
+    </div>
+  </footer>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      await loadCategories();
+    });
+
+    async function loadCategories() {
+      const grid = document.getElementById('categories-grid');
+      try {
+        const snapshot = await db.collection('categories').orderBy('createdAt', 'asc').get();
+
+        if (snapshot.empty) {
+          grid.innerHTML = `
+            <div class="card text-center" style="grid-column:1/-1;padding:60px;">
+              <p style="font-size:64px;margin-bottom:16px;">📭</p>
+              <h3>No Categories Yet</h3>
+              <p style="color:var(--text-muted);margin-top:8px;">The admin hasn't added any quiz categories yet. Check back later!</p>
+            </div>
+          `;
+          return;
+        }
+
+        const colors = ['blue', 'pink', 'green', 'orange', 'info'];
+        let html = '';
+
+        snapshot.forEach((doc, index) => {
+          const cat = doc.data();
+          const catId = doc.id;
+          const color = cat.color || colors[index % colors.length];
+
+          html += `
+            <div class="card category-card fade-in" data-color="${color}" onclick="startQuiz('${catId}')" style="animation-delay:${index * 0.1}s;">
+              <div class="cat-icon">${cat.icon || '📚'}</div>
+              <h3>${Utils.escapeHtml(cat.name)}</h3>
+              <p class="cat-desc">${Utils.escapeHtml(cat.description || 'Test your knowledge in this category')}</p>
+              <div class="cat-meta">
+                <span>❓ ${cat.questionCount || 0} questions</span>
+                <span>⏱️ ${cat.timer || 10} min</span>
+              </div>
+            </div>
+          `;
+        });
+
+        grid.innerHTML = html;
+      } catch (error) {
+        console.error('Error loading categories:', error);
+        grid.innerHTML = `
+          <div class="card text-center" style="grid-column:1/-1;padding:60px;">
+            <p style="font-size:48px;margin-bottom:16px;">⚠️</p>
+            <h3>Error Loading Categories</h3>
+            <p style="color:var(--text-muted);margin-top:8px;">${error.message}</p>
+            <button class="btn btn-primary" style="margin-top:16px;" onclick="loadCategories()">🔄 Retry</button>
+          </div>
+        `;
+      }
+    }
+
+    function startQuiz(categoryId) {
+      // Check if user is logged in
+      if (!auth.currentUser) {
+        Utils.showToast('Please login to take a quiz!', 'warning');
+        setTimeout(() => window.location.href = 'login.html', 1500);
+        return;
+      }
+
+      // Store category and redirect to quiz page
+      sessionStorage.setItem('quizCategoryId', categoryId);
+      window.location.href = 'quiz.html';
+    }
+  </script>
+</body>
+</html>

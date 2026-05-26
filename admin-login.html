@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login - Feranmi Quiz CBT</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+
+  <div class="auth-page">
+    <div class="card auth-card fade-in" style="max-width:440px;">
+      <div class="logo-area">
+        <div class="logo-icon" style="font-size:56px;">🔐</div>
+        <h2>Admin Login</h2>
+        <p class="auth-subtitle">Authorized personnel only</p>
+      </div>
+
+      <!-- Admin badge -->
+      <div style="background:rgba(108,99,255,0.1);border:1px solid rgba(108,99,255,0.3);border-radius:10px;padding:12px 16px;margin-bottom:24px;text-align:center;">
+        <span style="font-size:13px;color:var(--primary);font-weight:600;">
+          🛡️ This login is for the platform administrator only
+        </span>
+      </div>
+
+      <form id="admin-login-form" onsubmit="handleAdminLogin(event)">
+        <div class="form-group">
+          <label>📧 Admin Email</label>
+          <input type="email" class="form-control" id="admin-email" placeholder="Enter admin email" required>
+        </div>
+
+        <div class="form-group">
+          <label>🔒 Password</label>
+          <input type="password" class="form-control" id="admin-password" placeholder="Enter admin password" required minlength="6">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="admin-login-btn">
+          🔑 Login as Admin
+        </button>
+      </form>
+
+      <!-- Register admin account (only shown if admin hasn't registered yet) -->
+      <div id="admin-register-section" style="display:none;margin-top:24px;border-top:1px solid var(--border);padding-top:24px;">
+        <h3 style="text-align:center;font-size:16px;margin-bottom:16px;">📝 First Time? Create Admin Account</h3>
+        <form id="admin-register-form" onsubmit="handleAdminRegister(event)">
+          <div class="form-group">
+            <label>👤 Admin Name</label>
+            <input type="text" class="form-control" id="admin-reg-name" placeholder="Your name" required>
+          </div>
+          <div class="form-group">
+            <label>🔒 Create Password</label>
+            <input type="password" class="form-control" id="admin-reg-password" placeholder="Min 6 characters" required minlength="6">
+          </div>
+          <div class="form-group">
+            <label>🔒 Confirm Password</label>
+            <input type="password" class="form-control" id="admin-reg-confirm" placeholder="Re-enter password" required minlength="6">
+          </div>
+          <button type="submit" class="btn btn-success btn-block btn-lg" id="admin-reg-btn">
+            📝 Create Admin Account
+          </button>
+        </form>
+      </div>
+
+      <div style="text-align:center;margin-top:20px;">
+        <a href="#" id="toggle-register-link" onclick="toggleRegister()" style="color:var(--primary);font-size:13px;font-weight:500;">
+          First time? Create admin account →
+        </a>
+      </div>
+
+      <div style="text-align:center;margin-top:16px;">
+        <a href="index.html" style="color:var(--text-muted);font-size:13px;">← Back to Home</a>
+        <span style="color:var(--text-muted);margin:0 8px;">|</span>
+        <a href="login.html" style="color:var(--text-muted);font-size:13px;">Student Login</a>
+      </div>
+
+      <div style="text-align:center;margin-top:16px;">
+        <button onclick="Utils.toggleDarkMode()" class="theme-toggle" id="theme-toggle" style="margin:0 auto;">🌙</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+
+  <script>
+    // If already logged in as admin, redirect to dashboard
+    auth.onAuthStateChanged(async function(user) {
+      if (user) {
+        // Wait for profile to load
+        await new Promise(function(r) { setTimeout(r, 1000); });
+        if (Auth.isAdmin()) {
+          window.location.href = 'admin.html';
+        }
+      }
+    });
+
+    function toggleRegister() {
+      var section = document.getElementById('admin-register-section');
+      var link = document.getElementById('toggle-register-link');
+      if (section.style.display === 'none') {
+        section.style.display = 'block';
+        link.textContent = 'Already have an account? Login →';
+      } else {
+        section.style.display = 'none';
+        link.textContent = 'First time? Create admin account →';
+      }
+    }
+
+    async function handleAdminLogin(e) {
+      e.preventDefault();
+
+      var email = document.getElementById('admin-email').value.trim();
+      var password = document.getElementById('admin-password').value;
+      var btn = document.getElementById('admin-login-btn');
+
+      // Check if this is the admin email
+      if (!Auth.isAdminEmail(email)) {
+        Utils.showToast('❌ This email is not authorized as admin!', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Signing in...';
+
+      try {
+        await Auth.login(email, password);
+
+        // Wait for profile to load
+        await new Promise(function(r) { setTimeout(r, 1500); });
+
+        // Double-check admin status
+        if (Auth.isAdmin()) {
+          Utils.showToast('Welcome, Admin! 🔑', 'success');
+          window.location.href = 'admin.html';
+        } else {
+          Utils.showToast('❌ Admin access denied', 'error');
+          await auth.signOut();
+          btn.disabled = false;
+          btn.textContent = '🔑 Login as Admin';
+        }
+      } catch (error) {
+        Utils.showToast(Auth.getErrorMessage(error.code), 'error');
+        btn.disabled = false;
+        btn.textContent = '🔑 Login as Admin';
+      }
+    }
+
+    async function handleAdminRegister(e) {
+      e.preventDefault();
+
+      var name = document.getElementById('admin-reg-name').value.trim();
+      var password = document.getElementById('admin-reg-password').value;
+      var confirm = document.getElementById('admin-reg-confirm').value;
+      var btn = document.getElementById('admin-reg-btn');
+
+      if (password !== confirm) {
+        Utils.showToast('Passwords do not match!', 'error');
+        return;
+      }
+
+      if (password.length < 6) {
+        Utils.showToast('Password must be at least 6 characters', 'error');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Creating account...';
+
+      try {
+        // Register with the hardcoded admin email
+        await Auth.register(ADMIN_EMAIL, password, name, null);
+
+        // Wait for profile to load
+        await new Promise(function(r) { setTimeout(r, 1500); });
+
+        Utils.showToast('Admin account created! 🔑🎉', 'success');
+        window.location.href = 'admin.html';
+      } catch (error) {
+        Utils.showToast(Auth.getErrorMessage(error.code), 'error');
+        btn.disabled = false;
+        btn.textContent = '📝 Create Admin Account';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results - Feranmi Quiz CBT</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+</head>
+<body>
+
+  <div class="result-page">
+    <div class="card result-card fade-in" id="result-card">
+      <!-- Will be filled dynamically -->
+      <div class="spinner" style="margin:0 auto;"></div>
+      <p style="color:var(--text-muted);margin-top:16px;">Loading results...</p>
+    </div>
+  </div>
+
+  <!-- Review Answers Section (hidden initially) -->
+  <div class="container hidden" id="review-section">
+    <div class="card" style="margin-top:24px;margin-bottom:40px;">
+      <h3 style="margin-bottom:16px;">📋 Review Your Answers</h3>
+      <div class="review-list" id="review-list"></div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const resultData = JSON.parse(sessionStorage.getItem('quizResult'));
+
+      if (!resultData) {
+        document.getElementById('result-card').innerHTML = `
+          <div class="result-icon">🤔</div>
+          <h2>No Results Found</h2>
+          <p class="result-message">You haven't taken a quiz yet.</p>
+          <a href="categories.html" class="btn btn-primary btn-lg">📚 Take a Quiz</a>
+        `;
+        return;
+      }
+
+      // Determine icon and colors
+      let icon = '🤔';
+      let circleColor = '#6c757d';
+      if (resultData.percentage >= 90) { icon = '🏆'; circleColor = '#28a745'; }
+      else if (resultData.percentage >= 70) { icon = '🌟'; circleColor = '#17a2b8'; }
+      else if (resultData.percentage >= 50) { icon = '👍'; circleColor = '#ffc107'; }
+      else if (resultData.percentage >= 30) { icon = '💪'; circleColor = '#fd7e14'; }
+      else { icon = '📚'; circleColor = '#dc3545'; }
+
+      // Render result
+      document.getElementById('result-card').innerHTML = `
+        <div class="result-icon">${icon}</div>
+        <h2>Quiz Completed!</h2>
+        <p class="result-message">${resultData.message}</p>
+
+        <div class="result-score-circle" style="border:6px solid ${circleColor};">
+          <div class="score-value" style="color:${circleColor};">${resultData.score}</div>
+          <div class="score-total">out of ${resultData.total}</div>
+        </div>
+
+        <div class="result-grade ${resultData.gradeClass}">${resultData.grade}</div>
+
+        <div class="result-details">
+          <div class="result-detail-item">
+            <div class="label">Category</div>
+            <div class="value">📚 ${Utils.escapeHtml(resultData.category)}</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="label">Percentage</div>
+            <div class="value">📊 ${resultData.percentage}%</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="label">Time Used</div>
+            <div class="value">⏱️ ${resultData.timeUsed}</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="label">Correct</div>
+            <div class="value">✅ ${resultData.score}/${resultData.total}</div>
+          </div>
+        </div>
+
+        ${resultData.reason === 'timeout' ? `
+          <div style="background:rgba(220,53,69,0.1);border:1px solid rgba(220,53,69,0.3);border-radius:var(--radius-sm);padding:12px;margin-bottom:24px;font-size:14px;color:var(--danger);">
+            ⏰ Your quiz was auto-submitted because time ran out.
+          </div>
+        ` : ''}
+
+        <div class="result-actions">
+          <button class="btn btn-success" onclick="submitWhatsApp()">
+            📱 Send to WhatsApp
+          </button>
+          <button class="btn btn-primary" onclick="downloadResult()">
+            📄 Download Result
+          </button>
+          <button class="btn btn-outline" onclick="toggleReview()">
+            📋 Review Answers
+          </button>
+          <a href="categories.html" class="btn btn-secondary">
+            🔄 Try Another Quiz
+          </a>
+        </div>
+      `;
+
+      // Build review section
+      if (resultData.answers && resultData.answers.length > 0) {
+        const reviewHtml = resultData.answers.map((a, i) => `
+          <div class="card review-item ${a.isCorrect ? 'review-correct' : 'review-wrong'}">
+            <div class="review-q"><strong>Q${i + 1}:</strong> ${Utils.escapeHtml(a.question)}</div>
+            <div class="review-answer">
+              Your answer: <span class="${a.isCorrect ? 'correct-text' : 'wrong-text'}">${Utils.escapeHtml(a.selected)}</span>
+              ${!a.isCorrect ? `<br>Correct answer: <span class="correct-text">${Utils.escapeHtml(a.correct)}</span>` : ''}
+            </div>
+          </div>
+        `).join('');
+        document.getElementById('review-list').innerHTML = reviewHtml;
+      }
+
+      // Launch confetti for good scores
+      if (resultData.percentage >= 70) {
+        setTimeout(() => Utils.launchConfetti(), 500);
+      }
+
+      // Play completion sound
+      if (resultData.percentage >= 50) {
+        setTimeout(() => Utils.playSound('complete'), 300);
+      }
+    });
+
+    function submitWhatsApp() {
+      const resultData = JSON.parse(sessionStorage.getItem('quizResult'));
+      if (!resultData) return;
+
+      // Open prompt for teacher's number
+      const phone = prompt(
+        'Enter teacher\'s WhatsApp number (with country code):\nExample: 2348012345678',
+        '234'
+      );
+
+      if (!phone) return;
+
+      const cleanPhone = phone.replace(/[^0-9]/g, '');
+      const link = Utils.generateWhatsAppLink(cleanPhone, resultData);
+      window.open(link, '_blank');
+    }
+
+    function downloadResult() {
+      const resultData = JSON.parse(sessionStorage.getItem('quizResult'));
+      if (!resultData) return;
+      Utils.downloadResultPDF(resultData);
+      Utils.showToast('Result downloaded! 📄', 'success');
+    }
+
+    function toggleReview() {
+      const section = document.getElementById('review-section');
+      section.classList.toggle('hidden');
+
+      if (!section.classList.contains('hidden')) {
+        section.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feranmi Quiz CBT Platform</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="container">
+      <a href="index.html" class="navbar-brand">
+        <span>🧠</span> Feranmi Quiz
+      </a>
+      <button class="mobile-toggle" onclick="document.getElementById('nav-links').classList.toggle('show')">☰</button>
+      <div class="navbar-links" id="nav-links">
+        <!-- Dynamic: filled by Auth.updateNavbar() -->
+        <a href="categories.html">📚 Categories</a>
+        <a href="leaderboard.html">🏆 Leaderboard</a>
+        <button onclick="Utils.toggleDarkMode()" class="theme-toggle" id="theme-toggle">🌙</button>
+        <a href="login.html" class="btn btn-outline btn-sm">Login</a>
+        <a href="register.html" class="btn btn-primary btn-sm">Sign Up</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-text fade-in">
+          <h1>Master Your Skills with <span>Feranmi Quiz CBT</span></h1>
+          <p>
+            The ultimate Computer-Based Testing platform for web development learners. 
+            Take timed quizzes in HTML, CSS, JavaScript, React and more. 
+            Track your progress, compete on the leaderboard, and level up your skills! 🚀
+          </p>
+          <div class="hero-buttons">
+            <a href="categories.html" class="btn btn-primary btn-lg">🚀 Start Quiz</a>
+            <a href="register.html" class="btn btn-outline btn-lg">📝 Create Account</a>
+          </div>
+        </div>
+        <div class="hero-visual fade-in">
+          <!-- Inline SVG Illustration -->
+          <svg class="hero-illustration" viewBox="0 0 500 400" xmlns="http://www.w3.org/2000/svg">
+            <!-- Background shapes -->
+            <circle cx="250" cy="200" r="160" fill="rgba(108,99,255,0.08)"/>
+            <circle cx="320" cy="140" r="80" fill="rgba(255,101,132,0.08)"/>
+            
+            <!-- Monitor -->
+            <rect x="120" y="60" width="260" height="180" rx="16" fill="#6C63FF" opacity="0.9"/>
+            <rect x="132" y="72" width="236" height="156" rx="8" fill="white"/>
+            
+            <!-- Screen content -->
+            <rect x="152" y="92" width="196" height="8" rx="4" fill="#E0E0E0"/>
+            <rect x="152" y="112" width="160" height="8" rx="4" fill="#E0E0E0"/>
+            
+            <!-- Quiz options on screen -->
+            <rect x="152" y="136" width="196" height="22" rx="6" fill="rgba(108,99,255,0.1)" stroke="#6C63FF" stroke-width="1.5"/>
+            <circle cx="166" cy="147" r="6" fill="#6C63FF"/>
+            <rect x="178" y="143" width="80" height="8" rx="4" fill="#6C63FF" opacity="0.6"/>
+            
+            <rect x="152" y="164" width="196" height="22" rx="6" fill="rgba(67,233,123,0.1)" stroke="#43E97B" stroke-width="1.5"/>
+            <circle cx="166" cy="175" r="6" fill="#43E97B"/>
+            <rect x="178" y="171" width="100" height="8" rx="4" fill="#43E97B" opacity="0.6"/>
+            <text x="334" y="179" font-size="12" fill="#43E97B">✓</text>
+            
+            <rect x="152" y="192" width="196" height="22" rx="6" fill="rgba(108,99,255,0.05)" stroke="#E0E0E0" stroke-width="1"/>
+            <circle cx="166" cy="203" r="6" fill="#E0E0E0"/>
+            <rect x="178" y="199" width="70" height="8" rx="4" fill="#E0E0E0"/>
+            
+            <!-- Monitor stand -->
+            <rect x="220" y="240" width="60" height="20" rx="2" fill="#6C63FF" opacity="0.7"/>
+            <rect x="200" y="256" width="100" height="8" rx="4" fill="#6C63FF" opacity="0.5"/>
+            
+            <!-- Timer badge -->
+            <rect x="340" y="48" width="70" height="30" rx="15" fill="#FF6584"/>
+            <text x="375" y="68" text-anchor="middle" font-size="13" font-weight="bold" fill="white">⏱ 10:00</text>
+            
+            <!-- Grade badge -->
+            <circle cx="130" cy="80" r="28" fill="#43E97B"/>
+            <text x="130" y="86" text-anchor="middle" font-size="18" font-weight="bold" fill="white">A1</text>
+            
+            <!-- Floating elements -->
+            <text x="80" y="200" font-size="28">📚</text>
+            <text x="400" y="160" font-size="24">⚡</text>
+            <text x="420" y="260" font-size="22">🏆</text>
+            <text x="100" y="300" font-size="20">✨</text>
+            
+            <!-- Progress bar -->
+            <rect x="160" y="290" width="180" height="10" rx="5" fill="#E0E0E0"/>
+            <rect x="160" y="290" width="120" height="10" rx="5" fill="url(#grad1)"/>
+            <defs>
+              <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" style="stop-color:#6C63FF;stop-opacity:1"/>
+                <stop offset="100%" style="stop-color:#43E97B;stop-opacity:1"/>
+              </linearGradient>
+            </defs>
+            <text x="250" y="318" text-anchor="middle" font-size="11" fill="#888">67% Complete</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stats Strip -->
+  <section class="container">
+    <div class="stats-strip" id="landing-stats">
+      <div class="stat-item slide-up">
+        <div class="stat-number" id="stat-categories">--</div>
+        <div class="stat-label">Categories</div>
+      </div>
+      <div class="stat-item slide-up">
+        <div class="stat-number" id="stat-questions">--</div>
+        <div class="stat-label">Questions</div>
+      </div>
+      <div class="stat-item slide-up">
+        <div class="stat-number" id="stat-students">--</div>
+        <div class="stat-label">Students</div>
+      </div>
+      <div class="stat-item slide-up">
+        <div class="stat-number" id="stat-quizzes">--</div>
+        <div class="stat-label">Quizzes Taken</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features-section">
+    <div class="container">
+      <h2 class="section-title">Why Choose Feranmi Quiz? 🤔</h2>
+      <p class="section-subtitle">Everything you need to test and improve your web development skills</p>
+      
+      <div class="features-grid">
+        <div class="card feature-card">
+          <div class="feature-icon" style="background:rgba(108,99,255,0.15);">⏱️</div>
+          <h3>Strict CBT Mode</h3>
+          <p>Timed quizzes that auto-submit when time runs out. No pausing, no going back — just like a real exam!</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon" style="background:rgba(67,233,123,0.15);">🔀</div>
+          <h3>Randomized Questions</h3>
+          <p>Questions and options are shuffled every time. No two quizzes are the same — prevents cheating!</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon" style="background:rgba(255,101,132,0.15);">📊</div>
+          <h3>Auto Grading</h3>
+          <p>Get instant results with grades from A1 to F9, detailed feedback, and performance analysis.</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon" style="background:rgba(255,154,68,0.15);">📱</div>
+          <h3>WhatsApp Submission</h3>
+          <p>Share your results directly with your teacher or friends via WhatsApp with one click!</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon" style="background:rgba(23,162,184,0.15);">🏆</div>
+          <h3>Leaderboard</h3>
+          <p>Compete with other students and see who's at the top. Rankings update in real-time!</p>
+        </div>
+        <div class="card feature-card">
+          <div class="feature-icon" style="background:rgba(108,99,255,0.15);">🔒</div>
+          <h3>Anti-Cheat System</h3>
+          <p>Tab-switching warnings, disabled right-click, no back button — fair testing for everyone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section style="padding:80px 0;">
+    <div class="container text-center">
+      <h2 class="section-title">Ready to Test Your Knowledge? 🚀</h2>
+      <p class="section-subtitle">Create an account, pick a category, and start your quiz journey today!</p>
+      <div style="display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-top:32px;">
+        <a href="register.html" class="btn btn-primary btn-lg">📝 Sign Up Free</a>
+        <a href="categories.html" class="btn btn-outline btn-lg">📚 Browse Categories</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <p>🧠 Feranmi Quiz CBT Platform &copy; 2025. Built with ❤️ for learners everywhere.</p>
+      <p style="margin-top:8px;"><a href="admin-login.html" style="color:var(--primary);font-size:13px;">🔐 Admin Login</a></p>
+    </div>
+  </footer>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  
+  <!-- App Scripts -->
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+
+  <script>
+    // Load landing page stats
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const [cats, questions, users, subs] = await Promise.all([
+          db.collection('categories').get(),
+          db.collection('questions').get(),
+          db.collection('users').get(),
+          db.collection('submissions').get()
+        ]);
+
+        // Animate numbers
+        function animateNumber(el, target) {
+          let current = 0;
+          const step = Math.max(1, Math.floor(target / 30));
+          const timer = setInterval(() => {
+            current += step;
+            if (current >= target) {
+              current = target;
+              clearInterval(timer);
+            }
+            el.textContent = current;
+          }, 30);
+        }
+
+        animateNumber(document.getElementById('stat-categories'), cats.size);
+        animateNumber(document.getElementById('stat-questions'), questions.size);
+        animateNumber(document.getElementById('stat-students'), users.size);
+        animateNumber(document.getElementById('stat-quizzes'), subs.size);
+      } catch (e) {
+        // If Firebase not configured, show defaults
+        document.getElementById('stat-categories').textContent = '0';
+        document.getElementById('stat-questions').textContent = '0';
+        document.getElementById('stat-students').textContent = '0';
+        document.getElementById('stat-quizzes').textContent = '0';
+      }
+    });
+  </script>
+</body>
+</html>

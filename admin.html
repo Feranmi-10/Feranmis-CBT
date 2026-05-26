@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard - Feranmi Quiz CBT</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔐</text></svg>">
+</head>
+<body>
+
+  <!-- Access Denied Screen (shown to non-admins) -->
+  <div id="access-denied" class="auth-page" style="display:none;">
+    <div class="card auth-card text-center">
+      <div style="font-size:72px;margin-bottom:16px;">🚫</div>
+      <h2>Access Denied</h2>
+      <p style="color:var(--text-muted);margin:12px 0 24px;">You don't have admin privileges. Only the platform administrator can access this page.</p>
+      <div class="flex gap-2" style="justify-content:center;flex-wrap:wrap;">
+        <a href="categories.html" class="btn btn-primary">📚 Go to Quizzes</a>
+        <a href="admin-login.html" class="btn btn-outline">🔑 Admin Login</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Layout (shown to admins) -->
+  <div class="admin-layout" id="admin-layout" style="display:none;">
+    <!-- Sidebar -->
+    <aside class="admin-sidebar" id="admin-sidebar">
+      <div class="sidebar-brand">
+        <span>🧠</span> Admin Panel
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-item active" data-section="dashboard">
+          <span class="nav-icon">📊</span> Dashboard
+        </div>
+        <div class="nav-item" data-section="add-question">
+          <span class="nav-icon">➕</span> Add Question
+        </div>
+        <div class="nav-item" data-section="manage-questions">
+          <span class="nav-icon">📝</span> Manage Questions
+        </div>
+        <div class="nav-item" data-section="categories">
+          <span class="nav-icon">📂</span> Categories
+        </div>
+        <div class="nav-item" data-section="submissions">
+          <span class="nav-icon">📥</span> Submissions
+        </div>
+        <div class="nav-item" data-section="timer">
+          <span class="nav-icon">⏱️</span> Timer Settings
+        </div>
+        <div class="nav-item" data-section="users">
+          <span class="nav-icon">👥</span> Users
+        </div>
+
+        <div style="border-top:1px solid var(--border);margin-top:16px;padding-top:16px;">
+          <a class="nav-item" href="index.html">
+            <span class="nav-icon">🏠</span> Back to Site
+          </a>
+          <div class="nav-item" onclick="Auth.logout()">
+            <span class="nav-icon">🚪</span> Logout
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="admin-main" id="admin-content">
+      <div class="text-center" style="padding:100px 20px;">
+        <div class="spinner" style="margin:0 auto 16px;"></div>
+        <p style="color:var(--text-muted);">Loading admin dashboard...</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile sidebar toggle -->
+  <button class="sidebar-toggle" onclick="Admin.toggleSidebar()" id="sidebar-toggle-btn" style="display:none;">☰</button>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/admin.js"></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      // Wait for auth to fully load, then check access
+      auth.onAuthStateChanged(async function(user) {
+        if (!user) {
+          // Not logged in at all → redirect to admin login
+          window.location.href = 'admin-login.html';
+          return;
+        }
+
+        // Wait for profile to load
+        await new Promise(function(r) { setTimeout(r, 1200); });
+
+        if (Auth.isAdmin()) {
+          // ✅ Is admin — show dashboard
+          document.getElementById('admin-layout').style.display = 'flex';
+          document.getElementById('access-denied').style.display = 'none';
+          document.getElementById('sidebar-toggle-btn').style.display = '';
+          Admin.init();
+        } else {
+          // ❌ Not admin — show access denied
+          document.getElementById('admin-layout').style.display = 'none';
+          document.getElementById('access-denied').style.display = 'flex';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

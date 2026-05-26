@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quiz - Feranmi Quiz CBT</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>">
+</head>
+<body>
+
+  <div class="quiz-page">
+    <!-- Quiz Header -->
+    <div class="quiz-header" id="quiz-header">
+      <div class="quiz-category" id="quiz-category-name">
+        📚 Loading...
+      </div>
+      <div class="quiz-timer" id="quiz-timer">
+        ⏱️ --:--
+      </div>
+      <div class="quiz-progress" id="quiz-progress">
+        Question 0 / 0
+      </div>
+    </div>
+
+    <!-- Quiz Body -->
+    <div class="quiz-body" id="quiz-body">
+      <!-- Loading state -->
+      <div class="card text-center" style="padding:80px 40px;">
+        <div class="spinner" style="margin:0 auto 16px;"></div>
+        <p style="color:var(--text-muted);">Preparing your quiz...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-storage-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/quiz-engine.js"></script>
+
+  <script>
+    // Prevent back navigation
+    history.pushState(null, '', window.location.href);
+    window.addEventListener('popstate', () => {
+      history.pushState(null, '', window.location.href);
+      Utils.showToast('⚠️ Cannot go back during quiz!', 'warning');
+    });
+
+    // Prevent page refresh/close during quiz
+    window.addEventListener('beforeunload', (e) => {
+      if (QuizEngine.questions.length > 0 && !QuizEngine.isFinished) {
+        e.preventDefault();
+        e.returnValue = 'Your quiz is in progress. Are you sure you want to leave?';
+      }
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      // Wait for auth
+      await new Promise(resolve => {
+        const check = setInterval(() => {
+          if (auth.currentUser !== undefined) {
+            clearInterval(check);
+            resolve();
+          }
+        }, 100);
+        setTimeout(() => { clearInterval(check); resolve(); }, 5000);
+      });
+
+      // Small delay for auth profile to load
+      await new Promise(r => setTimeout(r, 800));
+
+      if (!auth.currentUser) {
+        Utils.showToast('Please login first!', 'warning');
+        setTimeout(() => window.location.href = 'login.html', 1500);
+        return;
+      }
+
+      const categoryId = sessionStorage.getItem('quizCategoryId');
+      if (!categoryId) {
+        Utils.showToast('No category selected!', 'error');
+        setTimeout(() => window.location.href = 'categories.html', 1500);
+        return;
+      }
+
+      // Initialize quiz
+      const success = await QuizEngine.init(categoryId);
+      if (!success) {
+        setTimeout(() => window.location.href = 'categories.html', 2000);
+        return;
+      }
+
+      // Update header
+      document.getElementById('quiz-category-name').innerHTML = 
+        `📚 ${Utils.escapeHtml(QuizEngine.category)}`;
+      document.getElementById('quiz-progress').textContent = 
+        `Question 1 / ${QuizEngine.questions.length}`;
+
+      // Start timer
+      QuizEngine.startTimer(document.getElementById('quiz-timer'));
+
+      // Render first question
+      const body = document.getElementById('quiz-body');
+      QuizEngine.renderQuestion(body);
+    });
+  </script>
+</body>
+</html>
